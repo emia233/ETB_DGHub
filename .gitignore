@@ -1,0 +1,23 @@
+# 开发期依赖与产物，不进版本库
+.local/
+runtime/
+__pycache__/
+*.py[cod]
+
+# 运行期文件
+logs/
+*.log
+*.jsonl
+pairing_qr.png
+
+# 打包产物
+dist/
+build/
+*.spec
+*.zip
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

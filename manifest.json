@@ -1,0 +1,113 @@
+{
+  "id": "etb_dghub",
+  "name": "逃离后室",
+  "version": "0.3.0",
+  "sdk": "1",
+  "author": "大肥鱼",
+  "description": "《逃离后室》死亡与被环境伤害时，把强度推给郊狼。只发强度，波形沿用手机 App 里自己选的。",
+  "homepage": "",
+  "entry": "main.py",
+  "capabilities": {
+    "startup_check": true
+  },
+  "config_schema": [
+    {
+      "section": "强度",
+      "fields": [
+        {
+          "key": "m",
+          "type": "percent",
+          "label": "死亡最大强度（占通道上限 %）",
+          "default": 30,
+          "description": "百分比是「该通道自己的最大强度」的百分比，不是设备满量程 200。例：A 通道上限 80 → 30% = 24；上限 200 → 30% = 60。",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        {
+          "key": "n",
+          "type": "percent",
+          "label": "缓死初始强度（占通道上限 %）",
+          "default": 10,
+          "description": "被实体抓住/喝红药水那一刻的起始强度，之后往上爬。按通道上限算：上限 80 → 10% = 8。",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        {
+          "key": "e",
+          "type": "percent",
+          "label": "持续伤害强度（占通道上限 %）",
+          "default": 15,
+          "description": "蒸汽、细菌水池、笑魇在场抽理智时保持的强度。按通道上限算：上限 80 → 15% = 12。",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        }
+      ]
+    },
+    {
+      "section": "时间",
+      "fields": [
+        {
+          "key": "s",
+          "type": "duration",
+          "label": "上升时间",
+          "default": 0.8,
+          "description": "从初始强度爬到最大强度用多久（秒）。填 0 表示直接到最大。",
+          "min": 0,
+          "max": 10,
+          "step": 0.1
+        },
+        {
+          "key": "t",
+          "type": "duration",
+          "label": "死亡保持时间",
+          "default": 2.0,
+          "description": "爬到最大后维持多久（秒），之后直接归零。",
+          "min": 0,
+          "max": 30,
+          "step": 0.1
+        }
+      ]
+    },
+    {
+      "section": "通道",
+      "fields": [
+        {
+          "key": "channel",
+          "type": "channel",
+          "label": "使用通道",
+          "default": "both",
+          "description": "AB 双通道：两条都给同样的强度。选 A 或 B：只打那一条，另一条保持 0（很多人只贴一个通道）。"
+        }
+      ]
+    },
+    {
+      "section": "数据源",
+      "fields": [
+        {
+          "key": "events_path",
+          "type": "path",
+          "label": "事件文件",
+          "default": "%LOCALAPPDATA%\\EscapeTheBackrooms\\Saved\\etb_dghub_events.jsonl",
+          "description": "游戏侧模组写出的 JSONL。留空则用这个默认位置。"
+        },
+        {
+          "key": "env_enabled",
+          "type": "bool",
+          "label": "启用持续伤害",
+          "default": true,
+          "description": "关掉后只响应死亡事件。"
+        },
+        {
+          "key": "debug",
+          "type": "bool",
+          "label": "调试日志",
+          "default": false,
+          "description": "把每一条收到的游戏事件和每次状态切换写进 DGHub 日志面板。"
+        }
+      ]
+    }
+  ]
+}
