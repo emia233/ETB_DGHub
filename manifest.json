@@ -1,10 +1,10 @@
 {
   "id": "etb_dghub",
   "name": "逃离后室",
-  "version": "0.3.0",
+  "version": "0.3.2",
   "sdk": "1",
   "author": "大肥鱼",
-  "description": "《逃离后室》死亡与被环境伤害时，把强度推给郊狼。只发强度，波形沿用手机 App 里自己选的。",
+  "description": "《逃离后室》死亡与持续伤害时，按百分比把强度推给 DGHub 已连接设备（郊狼及其他设备均可）。波形沿用 App 自选，仅在从 0 起播时补一记唤醒波形。",
   "homepage": "",
   "entry": "main.py",
   "capabilities": {
@@ -43,6 +43,13 @@
           "min": 0,
           "max": 100,
           "step": 1
+        },
+        {
+          "key": "env_enabled",
+          "type": "bool",
+          "label": "启用持续伤害",
+          "default": true,
+          "description": "关掉后只响应死亡事件。"
         }
       ]
     },
@@ -84,7 +91,7 @@
       ]
     },
     {
-      "section": "数据源",
+      "section": "数据源（一般不用改）",
       "fields": [
         {
           "key": "events_path",
@@ -92,13 +99,6 @@
           "label": "事件文件",
           "default": "%LOCALAPPDATA%\\EscapeTheBackrooms\\Saved\\etb_dghub_events.jsonl",
           "description": "游戏侧模组写出的 JSONL。留空则用这个默认位置。"
-        },
-        {
-          "key": "env_enabled",
-          "type": "bool",
-          "label": "启用持续伤害",
-          "default": true,
-          "description": "关掉后只响应死亡事件。"
         },
         {
           "key": "debug",

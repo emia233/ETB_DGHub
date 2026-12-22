@@ -229,6 +229,11 @@ class ConfigTest(unittest.TestCase):
         cfg.apply({"m": "不是数字"})
         self.assertEqual(cfg["m"], plugin.DEFAULTS["m"])
 
+    def test_empty_events_path_falls_back_to_default(self):
+        cfg = plugin.Config()
+        cfg.apply({"events_path": "   "})
+        self.assertEqual(cfg["events_path"], plugin.DEFAULTS["events_path"])
+
 
 class ChannelBothTest(unittest.TestCase):
     def test_default_is_both_channels(self):
@@ -337,6 +342,21 @@ class WakeTest(unittest.TestCase):
             await drive(engine, clock, 0.1)
 
         asyncio.run(run())
+        self.assertEqual(len(link.pulses()), 1)
+
+    def test_reconnect_resends_strength_and_wakes(self):
+        engine, clock, link = self._engine(e=15)
+
+        async def run():
+            engine.on_env(True, "steam")
+            await drive(engine, clock, 0.1)
+            link.reset()
+            engine.reset_link_output()
+            await drive(engine, clock, 0.05)
+
+        asyncio.run(run())
+        self.assertEqual(link.values("a"), [15])
+        self.assertEqual(link.values("b"), [15])
         self.assertEqual(len(link.pulses()), 1)
 
 

@@ -1,14 +1,26 @@
 # 开发期依赖与产物，不进版本库
 .local/
 runtime/
+.venv/
+venv/
+env/
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
 
 # 运行期文件
 logs/
 *.log
 *.jsonl
 pairing_qr.png
+.env
+*.tmp
+*.bak
 
 # 打包产物
 dist/
@@ -19,5 +31,10 @@ build/
 # 编辑器 / 系统
 .vscode/
 .idea/
+.vs/
+.claude/
+.agents/
 .DS_Store
 Thumbs.db
+desktop.ini
+node_modules/

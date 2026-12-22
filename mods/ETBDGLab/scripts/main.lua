@@ -1,7 +1,6 @@
 --[[
     ETB × DG-LAB 事件端：只把「死亡 / 持续伤害」的事实写成事件行，网络与强度控制全在 Python 侧。
     事件文件每行一个 JSON，同时往 UE4SS.log 打兜底标记行。
-    按键：F5 手动开关持续伤害 / F6 诊断 / F7 手动打一发死亡事件
 ]]
 
 -- ==== 可改配置 ============================================================
@@ -10,9 +9,6 @@
 -- 必须与 DGHub 插件（plugins\etb_dghub）里 events_path 指向同一个文件。
 local EVENTS_NAME       = "etb_dghub_events.jsonl"
 local EVENTS_PATH_OVERRIDE = ""
--- 过渡期想新旧两套一起用：填旧文件名 "etb_dglab_events.jsonl"，事件会再写一份到同一个目录。
--- 空字符串 = 不镜像。
-local EVENTS_MIRROR_NAME = ""
 
 local function saved_events_path(name)
     local base = nil
@@ -24,7 +20,6 @@ local function saved_events_path(name)
 end
 
 local EVENTS_PATH = (EVENTS_PATH_OVERRIDE ~= "") and EVENTS_PATH_OVERRIDE or saved_events_path(EVENTS_NAME)
-local EVENTS_MIRROR_PATH = (EVENTS_MIRROR_NAME ~= "") and saved_events_path(EVENTS_MIRROR_NAME) or ""
 local POLL_MS     = 50                                          -- 采样间隔
 local PAWN_CLASS  = "BPCharacter_Demo_C"                        -- 玩家 Pawn 类
 local DEBUG       = true
@@ -81,7 +76,7 @@ local function now_unix()
     return 0
 end
 
--- 死亡事件：所有事件都走这个写入口；EVENTS_MIRROR_PATH 非空时再写一份（过渡期新旧两套并存用）
+-- 所有事件都走这个写入口
 local function write_event_line(line)
     local ok, err = pcall(function()
         local handle = io.open(EVENTS_PATH, "a")
@@ -90,13 +85,6 @@ local function write_event_line(line)
         end
         handle:write(line)
         handle:close()
-        if EVENTS_MIRROR_PATH ~= "" then
-            local mirror = io.open(EVENTS_MIRROR_PATH, "a")
-            if mirror then
-                mirror:write(line)
-                mirror:close()
-            end
-        end
     end)
     return ok, err
 end
@@ -263,7 +251,6 @@ local env_on = false
 local env_until = 0              -- 到这个 tick 还没再探测到受伤就结束
 local env_cause = ""
 local env_emit_at = 0
-local env_manual = false         -- F5 手动开关（不进球也能测电击侧）
 local env_read_at = -1000000     -- 上次读取的 tick（ENV_READ_MS 节流）
 
 local env_entries = nil          -- 被跟踪的字段：{ {obj=Pawn, name="字段名"}, ... }
@@ -364,7 +351,7 @@ end
 local function env_reset(cause)
     env_until = 0
     env_cause = ""
-    if env_on and not env_manual then
+    if env_on then
         env_on = false
         emit_env(false, cause or "reset")
     end
@@ -411,7 +398,7 @@ local function env_probe(pawn)
             end
         end
     end
-    local active = env_manual or (tick <= env_until)
+    local active = tick <= env_until
     if active ~= env_on then
         env_on = active
         env_emit_at = tick + env_ticks(ENV_EMIT_MS)
@@ -492,9 +479,6 @@ end
 -- ---------------------------------------------------------------------------
 
 log("事件端启动，事件文件 = " .. EVENTS_PATH .. "，采样 " .. POLL_MS .. "ms")
-if EVENTS_MIRROR_PATH ~= "" then
-    log("同时镜像写一份到 = " .. EVENTS_MIRROR_PATH .. "（过渡期新旧两套并存）")
-end
 if not string.find(EVENTS_PATH, ":") then
     log("警告：事件文件不是绝对路径（本机系统里读不到 LOCALAPPDATA？），"
         .. "它会落在游戏进程的当前目录，Python 侧多半找不到。请把 EVENTS_PATH_OVERRIDE 填成绝对路径。")
@@ -518,65 +502,4 @@ local ok_loop, loop_err = pcall(function()
 end)
 if not ok_loop then
     log("启动轮询失败：" .. tostring(loop_err))
-end
-
--- F6：被跟踪的字段 + 现值（判断到底哪个字段在掉）
-local function log_env(pawn)
-    if env_entries == nil and is_valid(pawn) then
-        pcall(env_scan, pawn)
-    end
-    log(string.format("持续伤害：跟踪 %d 个字段（掉超过 %.2f 才算受伤，续 %.2fs）",
-        #(env_entries or {}), ENV_DROP_MIN, ENV_HOLD_MS / 1000.0))
-    for _, e in ipairs(env_entries or {}) do
-        local value = read_number(e.obj, e.name)
-        log(string.format("  %s = %s", e.name,
-            value ~= nil and string.format("%.4f", value) or "<读不到>"))
-    end
-end
-local ok_f6, err_f6 = pcall(function()
-    RegisterKeyBind(Key.F6, function()
-        ExecuteInGameThread(function()
-            local pawn, how = find_pawn()
-            if pawn == nil then
-                pawn = sticky_pawn
-                how = "sticky"
-            end
-            if not is_valid(pawn) then
-                log("诊断：找不到 Pawn")
-                return
-            end
-            local dead, killed = read_state(pawn)
-            log(string.format("[t%d] 诊断：pawn=%s 类=%s 来源=%s IsDead=%s HasBeenKilled=%s",
-                tick, pawn:GetFullName(), class_path_of(pawn), tostring(how),
-                tostring(dead), tostring(killed)))
-            pcall(log_env, pawn)
-        end)
-    end)
-end)
-if not ok_f6 then
-    log("F6 热键注册失败（不影响其它功能）：" .. tostring(err_f6))
-end
-
--- F5：手动开关持续伤害（不用真去泡毒水也能测电击侧）
-local ok_f5, err_f5 = pcall(function()
-    RegisterKeyBind(Key.F5, function()
-        ExecuteInGameThread(function()
-            env_manual = not env_manual
-            log("持续伤害手动" .. (env_manual and "开启" or "关闭") .. "（F5）")
-        end)
-    end)
-end)
-if not ok_f5 then
-    log("F5 热键注册失败（不影响其它功能）：" .. tostring(err_f5))
-end
-
--- F7：手动触发一次（不用真死也能测联动）
-local ok_f7, err_f7 = pcall(function()
-    RegisterKeyBind(Key.F7, function()
-        log("手动触发（F7）")
-        append_event("death", "keybind")
-    end)
-end)
-if not ok_f7 then
-    log("F7 热键注册失败（可用控制台 fire 测）：" .. tostring(err_f7))
 end

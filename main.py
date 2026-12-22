@@ -79,7 +79,8 @@ class Config:
                 value = str(raw).strip().lower()
                 return value if value in ("a", "b", "both") else "both"
             if key == "events_path":
-                return str(raw)
+                value = str(raw or "").strip()
+                return value or DEFAULTS["events_path"]
         except (TypeError, ValueError):
             return DEFAULTS[key]
         return raw
@@ -131,7 +132,6 @@ class Engine:
         self.deaths = 0
         self.envs = 0
         self.last_out_at = 0.0      # 上次真正下发强度/唤醒的时间
-        self.last_wake_at = -1.0e9
         self.wakes = 0
         self.active = False         # 上一拍是否在输出（用来只在 0→非零 时打火石）
         self.wake_after_s = WAKE_AFTER_S
@@ -238,7 +238,6 @@ class Engine:
             "channel": "both",
         })
         if ok:
-            self.last_wake_at = now
             self.last_out_at = now
             self.wakes += 1
             if self.cfg["debug"]:
@@ -261,6 +260,12 @@ class Engine:
             await self.wake(now, idle_s)    # 再用波形把 App 戳醒
             self.force_wake = False
         self.active = pct > 0
+
+    def reset_link_output(self):
+        """设备重新连上：清掉「已发过」的记忆，下一拍重发并重新唤醒。"""
+        self.last_sent.clear()
+        self.active = False
+        self.last_out_at = -1.0e9
 
     def describe(self):
         if self.mode == "dying":
@@ -446,12 +451,20 @@ async def main():
                                       "AB 双通道" if cfg["channel"] == "both"
                                       else cfg["channel"].upper() + " 通道"))
                 elif op == "config_changed":
-                    cfg.apply({msg.get("key"): msg.get("value")})
+                    key = msg.get("key")
+                    cfg.apply({key: msg.get("value")})
+                    if key == "events_path":
+                        plugin.reader = EventReader(cfg["events_path"])
+                    if key == "env_enabled" and not cfg["env_enabled"]:
+                        plugin.engine.on_env(False, "disabled")
                     if cfg["debug"]:
-                        await link.log("debug", "配置变更：%s=%s" % (msg.get("key"), msg.get("value")))
+                        await link.log("debug", "配置变更：%s=%s" % (key, msg.get("value")))
                 elif op == "device_info":
+                    was_connected = link.connected
                     link.connected = bool(msg.get("connected"))
                     link.device_type = msg.get("device_type") or ""
+                    if was_connected != link.connected:
+                        plugin.engine.reset_link_output()
                     if cfg["debug"]:
                         await link.log("info", "设备：%s %s（上限 A=%s B=%s）"
                                        % ("已连接" if link.connected else "未连接", link.device_type,
@@ -466,7 +479,7 @@ async def main():
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
-            for channel in plugin.engine.channels():
+            for channel in ("a", "b"):
                 await link.send({"op": "set_strength", "channel": channel, "pct": 0})
             try:
                 await ws.close()
