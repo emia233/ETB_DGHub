@@ -3,7 +3,7 @@
   "name": "逃离后室",
   "version": "0.3.2",
   "sdk": "1",
-  "author": "大肥鱼",
+  "author": "emia233",
   "description": "《逃离后室》死亡与持续伤害时，按百分比把强度推给 DGHub 已连接设备（郊狼及其他设备均可）。波形沿用 App 自选，仅在从 0 起播时补一记唤醒波形。",
   "homepage": "",
   "entry": "main.py",

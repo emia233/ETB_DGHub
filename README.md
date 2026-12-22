@@ -20,6 +20,10 @@
 
 3. 将 `etb_dghub` 插件文件夹放入 DGHub 的 `plugins` 目录（或通过插件中心安装），启用后在配置面板调整强度、时间与通道，手机扫码连接设备，进入游戏即可。
 
-**事件文件**：模组默认写到 `%LOCALAPPDATA%\EscapeTheBackrooms\Saved\etb_dghub_events.jsonl`，插件默认读同一路径。若自动识别不到，在 DGHub 插件配置 →「数据源」→「事件文件」手动填写实际路径，并保证与模组写出的路径一致（模组脚本顶部 `EVENTS_PATH_OVERRIDE` 可指定绝对路径）。
+**事件文件**：模组默认写到 `%LOCALAPPDATA%\EscapeTheBackrooms\Saved\etb_dghub_events.jsonl`，插件默认读同一路径。若自动识别不到，在 DGHub 插件配置 →「数据源（一般不用改）」→「事件文件」手动填写实际路径，并保证与模组写出的路径一致（模组脚本顶部 `EVENTS_PATH_OVERRIDE` 可指定绝对路径）。
 
 **配置**：死亡最大强度、缓死初始强度、持续伤害强度（均为该通道上限的百分比）、上升时间、保持时间、使用通道（A/B/AB）、事件文件路径、持续伤害开关、调试日志。
+
+## 许可
+
+MIT License，见 [LICENSE](LICENSE)。
